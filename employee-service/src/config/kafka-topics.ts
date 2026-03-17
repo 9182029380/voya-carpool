@@ -1,0 +1,15 @@
+export const KAFKA_TOPICS = {
+  EMPLOYEE_REGISTERED: 'voya.employee.registered',
+  EMPLOYEE_UPDATED: 'voya.employee.updated',
+  RIDE_OFFERED: 'voya.ride.offered',
+  RIDE_UPDATED: 'voya.ride.updated',
+  RIDE_CANCELLED: 'voya.ride.cancelled',
+  RIDE_COMPLETED: 'voya.ride.completed',
+  BOOKING_REQUESTED: 'voya.booking.requested',
+  BOOKING_CONFIRMED: 'voya.booking.confirmed',
+  BOOKING_CANCELLED: 'voya.booking.cancelled',
+  BOOKING_COMPLETED: 'voya.booking.completed',
+  RIDE_MATCH_FOUND: 'voya.ride.match.found',
+  RIDE_SEAT_UPDATED: 'voya.ride.seat.updated',
+  NOTIFICATION_EMAIL: 'voya.notification.email',
+} as const;

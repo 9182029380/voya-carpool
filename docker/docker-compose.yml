@@ -1,0 +1,120 @@
+version: '3.8'
+
+services:
+  # ─────────────────────────────────────────────
+  #  ZOOKEEPER
+  # ─────────────────────────────────────────────
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: voya_zookeeper
+    ports:
+      - '2181:2181'
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - voya-network
+
+  # ─────────────────────────────────────────────
+  #  KAFKA BROKER
+  # ─────────────────────────────────────────────
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: voya_kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - '9092:9092'
+      - '29092:29092'
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      KAFKA_LOG_RETENTION_HOURS: 168
+    networks:
+      - voya-network
+
+  # ─────────────────────────────────────────────
+  #  KAFKA UI  (Handy dashboard)
+  # ─────────────────────────────────────────────
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: voya_kafka_ui
+    depends_on:
+      - kafka
+    ports:
+      - '8080:8080'
+    environment:
+      KAFKA_CLUSTERS_0_NAME: voya-cluster
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+    networks:
+      - voya-network
+
+  # ─────────────────────────────────────────────
+  #  KAFKA STREAMS  (ksqlDB for stream processing)
+  # ─────────────────────────────────────────────
+  ksqldb-server:
+    image: confluentinc/cp-ksqldb-server:7.5.0
+    container_name: voya_ksqldb
+    depends_on:
+      - kafka
+    ports:
+      - '8088:8088'
+    environment:
+      KSQL_CONFIG_DIR: '/etc/ksql'
+      KSQL_BOOTSTRAP_SERVERS: kafka:29092
+      KSQL_HOST_NAME: ksqldb-server
+      KSQL_LISTENERS: 'http://0.0.0.0:8088'
+      KSQL_CACHE_MAX_BYTES_BUFFERING: 0
+    networks:
+      - voya-network
+
+  # ─────────────────────────────────────────────
+  #  MONGODB  (Employee + Ride data)
+  # ─────────────────────────────────────────────
+  mongodb:
+    image: mongo:7.0
+    container_name: voya_mongodb
+    ports:
+      - '27017:27017'
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: voya
+      MONGO_INITDB_ROOT_PASSWORD: voya@2024
+      MONGO_INITDB_DATABASE: voya_db
+    volumes:
+      - mongo_data:/data/db
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js
+    networks:
+      - voya-network
+
+  # ─────────────────────────────────────────────
+  #  MYSQL  (Bookings + Audit)
+  # ─────────────────────────────────────────────
+  mysql:
+    image: mysql:8.2
+    container_name: voya_mysql
+    ports:
+      - '3307:3306'
+    environment:
+      MYSQL_ROOT_PASSWORD: root@voya2024
+      MYSQL_DATABASE: voya_bookings
+      MYSQL_USER: voya
+      MYSQL_PASSWORD: voya@2024
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - voya-network
+
+volumes:
+  mongo_data:
+  mysql_data:
+
+networks:
+  voya-network:
+    driver: bridge
